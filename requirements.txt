@@ -1,0 +1,5 @@
+Flask==3.0.0
+ascon==1.0.0
+requests
+# RPi.GPIO is required on the Raspberry Pi
+# RPi.GPIO

@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Security Project Dashboard</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; background-color: #f4f4f4; }
+        .container { max-width: 800px; margin: 0 auto; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .card { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 5px; }
+        .btn { padding: 10px 20px; text-decoration: none; color: white; border-radius: 5px; margin: 5px; display: inline-block; }
+        .btn-on { background-color: #2ecc71; }
+        .btn-off { background-color: #e74c3c; }
+        .status { font-size: 1.2em; font-weight: bold; }
+        .anomaly { color: red; font-weight: bold; animation: blink 1s infinite; }
+        @keyframes blink { 50% { opacity: 0; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Security System Dashboard</h1>
+        
+        <div class="card">
+            <h2>GPIO Control</h2>
+            <p>LED Status: <span class="status">{{ led_state }}</span></p>
+            <a href="/23/on" class="btn btn-on">Turn ON</a>
+            <a href="/23/off" class="btn btn-off">Turn OFF</a>
+        </div>
+
+        <div class="card">
+            <h2>Sensor Data (DHT22)</h2>
+            {% if latest %}
+                <p>Temperature: <strong>{{ latest.temperature }} °C</strong></p>
+                <p>Humidity: <strong>{{ latest.humidity }} %</strong></p>
+                <p>Last Update: {{ latest.timestamp }}</p>
+                
+                {% if latest.anomaly %}
+                    <div class="anomaly">⚠️ ANOMALY DETECTED ⚠️</div>
+                {% else %}
+                    <div style="color: green;">Status: Normal</div>
+                {% endif %}
+            {% else %}
+                <p>No data received yet.</p>
+            {% endif %}
+        </div>
+
+        <div class="card">
+            <h3>Grafana Integration</h3>
+            <p>Data is exposed at <a href="/metrics">/metrics</a> for visualization.</p>
+        </div>
+    </div>
+</body>
+</html>
