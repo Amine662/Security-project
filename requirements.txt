@@ -1,5 +1,6 @@
 Flask==3.0.0
-ascon==1.0.0
+ascon
 requests
+python-dotenv
 # RPi.GPIO is required on the Raspberry Pi
 # RPi.GPIO

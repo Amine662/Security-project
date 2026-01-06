@@ -1,0 +1,107 @@
+import time
+import requests
+import json
+import board
+import adafruit_dht
+import numpy as np
+from sklearn.ensemble import IsolationForest
+from sklearn.preprocessing import StandardScaler
+from ascon_crypto import *
+
+# Sensor data pin is connected to GPIO 4
+sensor = adafruit_dht.DHT22(board.D4)
+# create a variable to control the while loop
+running = True
+ASCON_KEY = b'0123456789abcdef' 
+ASCON_NONCE = b'0123456789abcdef'
+Associated_Data = " Incident Alert "
+
+# ==========================================
+# Initialize Anomaly Detection Model
+# ==========================================
+# Création de données aléatoires pour entraîner Isolation Forest
+np.random.seed(42)
+X = np.random.normal(loc=[25, 50], scale=[5, 20], size=(500, 2))
+scaler = StandardScaler().fit(X)
+X_scaled = scaler.transform(X)
+
+model = IsolationForest(contamination=0.05, random_state=42)
+model.fit(X_scaled)
+
+# ==========================================
+# Prediction Function
+# ==========================================
+def detect_anomaly_local(temperature: float, humidity: float) -> dict:
+    """Détecte si une mesure est anormale localement"""
+    X_input = np.array([[temperature, humidity]])
+    X_scaled_input = scaler.transform(X_input)
+    prediction = model.predict(X_scaled_input)[0]  # 1 = normal, -1 = anomalie
+    score = model.score_samples(X_scaled_input)[0]
+
+    status = "NORMAL" if prediction == 1 else "ANOMALIE"
+    
+    return  {
+            "temperature": temperature,
+            "humidity": humidity,
+            "status": status,
+            "score": round(float(score), 3),
+            "formatted_result": f"{status} (score={score:.3f})",
+            "prediction": int(prediction)
+        }
+ 
+
+if __name__ == "__main__":
+
+    while running:
+        try:
+            # read the humidity and temperature
+            temperature_c = sensor.temperature
+            humidity = sensor.humidity
+            
+            # Check if we got valid readings
+            if temperature_c is not None and humidity is not None:
+
+                # ==========================================
+                # PREDICTION - LOCAL ANOMALY DETECTION
+                # ==========================================
+                local_prediction = detect_anomaly_local(temperature_c, humidity)
+                print(f"LOCAL PREDICTION: {local_prediction['local_prediction']['formatted_result']}")
+                # ==========================================
+                
+                
+                #json_data = json.dumps(data)
+                
+                # Convert strings to bytes before encryption
+                json_data_bytes = local_prediction.encode('utf-8')  # Convert string to bytes
+                associated_data_bytes = Associated_Data.encode('utf-8')  # Convert string to bytes
+                
+                encrypted_payload = ascon_encrypt(ASCON_KEY, ASCON_NONCE, 
+                                                  associated_data_bytes, json_data_bytes)
+                payload = encrypted_payload
+
+                try:
+                    response = requests.post('http://192.168.1.121:8000/webdir/', data=payload, timeout=5)
+                    print(f"Sent: {data} | Status: {response.status_code}")
+                    if response.status_code == 200:
+                        print(f"Response: {response.json()}")
+                except Exception as e:
+                    print(f"Error sending data: {e}")
+            else:
+                print("Warning: Got None values from sensor")
+            
+            # Wait between readings
+            time.sleep(2)
+
+        except RuntimeError as error:
+            # Errors happen fairly often, DHT's are hard to read
+            print(f"Sensor error: {error.args[0]}")
+            time.sleep(2.0)  # Wait before retry
+            continue  # Skip to next iteration
+
+        except KeyboardInterrupt:
+            print('Program stopped')
+            running = False
+            
+        except Exception as e:
+            print(f"Unexpected error: {e}")
+            time.sleep(2.0)

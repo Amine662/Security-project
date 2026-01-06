@@ -3,52 +3,323 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Security Project Dashboard</title>
+    <title>Security Dashboard</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
-        body { font-family: Arial, sans-serif; text-align: center; background-color: #f4f4f4; }
-        .container { max-width: 800px; margin: 0 auto; padding: 20px; background: white; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
-        .card { border: 1px solid #ddd; padding: 15px; margin: 10px 0; border-radius: 5px; }
-        .btn { padding: 10px 20px; text-decoration: none; color: white; border-radius: 5px; margin: 5px; display: inline-block; }
-        .btn-on { background-color: #2ecc71; }
-        .btn-off { background-color: #e74c3c; }
-        .status { font-size: 1.2em; font-weight: bold; }
-        .anomaly { color: red; font-weight: bold; animation: blink 1s infinite; }
-        @keyframes blink { 50% { opacity: 0; } }
+        * { box-sizing: border-box; }
+        body { 
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; 
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            margin: 0; 
+            padding: 20px; 
+            min-height: 100vh;
+            color: #e4e4e7;
+        }
+        .container { 
+            max-width: 1100px; 
+            margin: 0 auto; 
+            padding: 30px; 
+            background: rgba(30, 41, 59, 0.95);
+            border-radius: 20px; 
+            box-shadow: 0 25px 50px rgba(0,0,0,0.4); 
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+        h1 { 
+            color: #f1f5f9; 
+            margin-bottom: 30px; 
+            font-size: 2.2em;
+            text-align: center;
+            text-shadow: 0 2px 10px rgba(0,0,0,0.3);
+        }
+        h2 {
+            color: #94a3b8;
+            font-size: 1.1em;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            margin-bottom: 15px;
+        }
+        .card { 
+            background: rgba(51, 65, 85, 0.5);
+            border: 1px solid rgba(255,255,255,0.1); 
+            padding: 25px; 
+            margin: 20px 0; 
+            border-radius: 15px; 
+        }
+        .row { display: flex; justify-content: center; flex-wrap: wrap; gap: 20px; }
+        
+        .metric-box { 
+            flex: 1; 
+            min-width: 200px; 
+            max-width: 280px;
+            padding: 25px; 
+            background: linear-gradient(145deg, rgba(71, 85, 105, 0.6), rgba(51, 65, 85, 0.8));
+            border-radius: 15px; 
+            border: 1px solid rgba(255,255,255,0.1);
+            text-align: center;
+        }
+        .metric-value { 
+            font-size: 2.8em; 
+            font-weight: 700; 
+            background: linear-gradient(135deg, #60a5fa, #a78bfa);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .metric-label { 
+            color: #94a3b8; 
+            text-transform: uppercase; 
+            font-size: 0.75em; 
+            letter-spacing: 2px; 
+            margin-bottom: 10px;
+        }
+
+        /* Status Boxes */
+        .status-box {
+            padding: 25px;
+            border-radius: 12px;
+            text-align: center;
+        }
+        .anomaly-alert { 
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.2), rgba(185, 28, 28, 0.3));
+            border: 2px solid #ef4444;
+            animation: pulse-danger 2s infinite; 
+        }
+        .status-normal { 
+            background: linear-gradient(135deg, rgba(34, 197, 94, 0.2), rgba(22, 163, 74, 0.3));
+            border: 2px solid #22c55e;
+        }
+        
+        @keyframes pulse-danger {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.4); }
+            50% { box-shadow: 0 0 20px 10px rgba(239, 68, 68, 0.2); }
+        }
+
+        .status-icon { font-size: 3em; margin-bottom: 10px; }
+        .status-title { font-size: 1.5em; font-weight: 700; margin: 10px 0; }
+        .status-title.danger { color: #f87171; }
+        .status-title.safe { color: #4ade80; }
+        
+        .metadata {
+            display: flex;
+            justify-content: center;
+            gap: 30px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        .meta-item {
+            text-align: center;
+            padding: 10px 20px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+        }
+        .meta-label { font-size: 0.7em; color: #64748b; text-transform: uppercase; letter-spacing: 1px; }
+        .meta-value { font-size: 1.1em; font-weight: 600; color: #e2e8f0; margin-top: 5px; }
+
+        .timestamp-bar {
+            text-align: center;
+            margin-top: 15px;
+            padding: 10px;
+            background: rgba(0,0,0,0.2);
+            border-radius: 8px;
+            color: #94a3b8;
+            font-size: 0.9em;
+        }
+
+        /* Chart Container */
+        .chart-container {
+            background: rgba(15, 23, 42, 0.5);
+            border-radius: 12px;
+            padding: 20px;
+        }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>Security System Dashboard</h1>
+        <h1>🔒 Security System Dashboard</h1>
         
-        <div class="card">
-            <h2>GPIO Control</h2>
-            <p>LED Status: <span class="status">{{ led_state }}</span></p>
-            <a href="/23/on" class="btn btn-on">Turn ON</a>
-            <a href="/23/off" class="btn btn-off">Turn OFF</a>
+        <div class="row">
+            <div class="metric-box">
+                <div class="metric-label">🌡️ Temperature</div>
+                <div class="metric-value" id="val-temp">-- °C</div>
+            </div>
+            <div class="metric-box">
+                <div class="metric-label">💧 Humidity</div>
+                <div class="metric-value" id="val-hum">-- %</div>
+            </div>
         </div>
 
         <div class="card">
-            <h2>Sensor Data (DHT22)</h2>
-            {% if latest %}
-                <p>Temperature: <strong>{{ latest.temperature }} °C</strong></p>
-                <p>Humidity: <strong>{{ latest.humidity }} %</strong></p>
-                <p>Last Update: {{ latest.timestamp }}</p>
+            <h2>📊 Live Analysis</h2>
+            <div id="status-box" class="status-box status-normal">
+                <div class="status-icon" id="status-icon">⏳</div>
+                <div class="status-title" id="status-title">Waiting for Data...</div>
                 
-                {% if latest.anomaly %}
-                    <div class="anomaly">⚠️ ANOMALY DETECTED ⚠️</div>
-                {% else %}
-                    <div style="color: green;">Status: Normal</div>
-                {% endif %}
-            {% else %}
-                <p>No data received yet.</p>
-            {% endif %}
+                <div class="metadata" id="metadata" style="display: none;">
+                    <div class="meta-item">
+                        <div class="meta-label">Status</div>
+                        <div class="meta-value" id="meta-status">--</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Anomaly Score</div>
+                        <div class="meta-value" id="meta-score">--</div>
+                    </div>
+                    <div class="meta-item">
+                        <div class="meta-label">Prediction</div>
+                        <div class="meta-value" id="meta-prediction">--</div>
+                    </div>
+                </div>
+            </div>
+            <div class="timestamp-bar">
+                🕐 Last Updated: <span id="last-updated">--</span>
+            </div>
         </div>
 
         <div class="card">
-            <h3>Grafana Integration</h3>
-            <p>Data is exposed at <a href="/metrics">/metrics</a> for visualization.</p>
+            <h2>📈 Historical Data</h2>
+            <div class="chart-container">
+                <canvas id="sensorChart" width="400" height="200"></canvas>
+            </div>
         </div>
     </div>
+
+    <script>
+        let myChart = null;
+
+        // Parse ISO timestamp string to Date object
+        function parseTimestamp(ts) {
+            if (!ts) return new Date();
+            // Handle ISO format: "2026-01-06T01:03:52.667031"
+            return new Date(ts);
+        }
+
+        async function updateDashboard() {
+            try {
+                const response = await fetch('/metrics');
+                const data = await response.json();
+                
+                if (!data || Object.keys(data).length === 0) {
+                    return;
+                }
+                
+                // 1. Update Current Values
+                if (data.current) {
+                    document.getElementById('val-temp').innerText = (data.current.temperature || 0).toFixed(1) + ' °C';
+                    document.getElementById('val-hum').innerText = (data.current.humidity || 0).toFixed(1) + ' %';
+                    
+                    // Parse ISO timestamp
+                    const tsDate = parseTimestamp(data.current.timestamp);
+                    document.getElementById('last-updated').innerText = tsDate.toLocaleString();
+                    
+                    // Update Status Box
+                    const statusBox = document.getElementById('status-box');
+                    const statusIcon = document.getElementById('status-icon');
+                    const statusTitle = document.getElementById('status-title');
+                    const metadata = document.getElementById('metadata');
+                    
+                    metadata.style.display = 'flex';
+                    
+                    // Update metadata
+                    document.getElementById('meta-status').innerText = data.current.status || 'N/A';
+                    document.getElementById('meta-score').innerText = (data.current.score || 0).toFixed(3);
+                    
+                    if (data.current.anomaly_detected) {
+                        statusBox.className = 'status-box anomaly-alert';
+                        statusIcon.innerText = '🚨';
+                        statusTitle.innerText = 'ANOMALY DETECTED';
+                        statusTitle.className = 'status-title danger';
+                        document.getElementById('meta-prediction').innerText = 'Anomaly (-1)';
+                    } else {
+                        statusBox.className = 'status-box status-normal';
+                        statusIcon.innerText = '✅';
+                        statusTitle.innerText = 'System Normal';
+                        statusTitle.className = 'status-title safe';
+                        document.getElementById('meta-prediction').innerText = 'Normal (1)';
+                    }
+                }
+                
+                // 2. Update Chart
+                if (data.history && Array.isArray(data.history)) {
+                    const ctx = document.getElementById('sensorChart').getContext('2d');
+                    
+                    // Limit to last 50 points for performance
+                    const recentHistory = data.history.slice(-50);
+                    
+                    // Parse ISO timestamps correctly
+                    const labels = recentHistory.map(d => {
+                        const date = parseTimestamp(d.timestamp);
+                        return date.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                    });
+                    const temps = recentHistory.map(d => d.temperature);
+                    const hums = recentHistory.map(d => d.humidity);
+
+                    if (myChart) {
+                        myChart.data.labels = labels;
+                        myChart.data.datasets[0].data = temps;
+                        myChart.data.datasets[1].data = hums;
+                        myChart.update();
+                    } else {
+                        myChart = new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: labels,
+                                datasets: [{
+                                    label: 'Temperature (°C)',
+                                    data: temps,
+                                    borderColor: '#f87171',
+                                    backgroundColor: 'rgba(248, 113, 113, 0.1)',
+                                    borderWidth: 2,
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointRadius: 2,
+                                    pointHoverRadius: 5
+                                }, {
+                                    label: 'Humidity (%)',
+                                    data: hums,
+                                    borderColor: '#60a5fa',
+                                    backgroundColor: 'rgba(96, 165, 250, 0.1)',
+                                    borderWidth: 2,
+                                    fill: true,
+                                    tension: 0.4,
+                                    pointRadius: 2,
+                                    pointHoverRadius: 5
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: true,
+                                interaction: {
+                                    mode: 'index',
+                                    intersect: false,
+                                },
+                                plugins: {
+                                    legend: {
+                                        labels: { color: '#94a3b8', font: { size: 12 } }
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        ticks: { color: '#64748b', maxRotation: 45, minRotation: 45 },
+                                        grid: { color: 'rgba(148, 163, 184, 0.1)' }
+                                    },
+                                    y: {
+                                        beginAtZero: false,
+                                        ticks: { color: '#64748b' },
+                                        grid: { color: 'rgba(148, 163, 184, 0.1)' }
+                                    }
+                                },
+                                animation: { duration: 300 }
+                            }
+                        });
+                    }
+                }
+            } catch (error) {
+                console.error("Error updating dashboard:", error);
+            }
+        }
+
+        updateDashboard();
+        setInterval(updateDashboard, 3000);
+    </script>
 </body>
 </html>
